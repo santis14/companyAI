@@ -1,0 +1,12 @@
+# Contexto de build (raíz). Evita enviar artefactos pesados/secretos al daemon.
+**/node_modules
+**/dist
+**/.vite
+.git
+.env
+*.env
+**/*.log
+pgdata
+.claude
+packages/frontend
+# (el frontend tiene su propio build context y Dockerfile)

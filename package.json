@@ -1,0 +1,22 @@
+{
+  "name": "company-ai",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Asistente de IA modular para gestión de cuentas corrientes (LangGraph + Gemini + assistant-ui)",
+  "workspaces": [
+    "packages/backend",
+    "packages/frontend"
+  ],
+  "scripts": {
+    "dev:backend": "npm --workspace packages/backend run dev",
+    "dev:frontend": "npm --workspace packages/frontend run dev",
+    "build:backend": "npm --workspace packages/backend run build",
+    "build:frontend": "npm --workspace packages/frontend run build",
+    "build": "npm run build:backend && npm run build:frontend",
+    "up": "docker compose up --build",
+    "down": "docker compose down"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

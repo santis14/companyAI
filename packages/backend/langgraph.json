@@ -1,0 +1,9 @@
+{
+  "$schema": "https://raw.githubusercontent.com/langchain-ai/langgraph/main/libs/cli/schema.json",
+  "node_version": "20",
+  "dependencies": ["."],
+  "graphs": {
+    "company_ai": "./src/agents/supervisor.ts:buildSupervisor"
+  },
+  "env": ".env"
+}

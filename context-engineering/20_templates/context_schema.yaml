@@ -1,0 +1,48 @@
+# ─────────────────────────────────────────────────────────────
+# context_schema.yaml · esquema del payload de contexto por turno
+# (nivel "cells": qué entra en la ventana de contexto en cada paso)
+# ─────────────────────────────────────────────────────────────
+schema_version: "1.0"
+name: cuentas_corrientes_turn_context
+
+# Qué se ensambla para cada turno del agente
+context:
+  system_prompt:
+    source: context-engineering/70_agents/cuentas_corrientes_agent.md
+    note: "Atoms — instrucción base del rol."
+
+  user:               # inyectado por el servidor desde el JWT
+    id: uuid
+    email: string
+    rol: enum[admin, contador, consulta]
+    note: "Determina permisos de escritura."
+
+  scope:              # foco del turno, acota el contexto (token economy)
+    cliente: string?      # cliente en foco si la conversación lo fijó
+    cuenta_id: uuid?
+    note: "Evita arrastrar datos irrelevantes."
+
+  memory:             # cells — historial relevante
+    short_term: "mensajes del thread (checkpointer Postgres)"
+    semantic: "pgvector (fase futura): hechos/consultas frecuentes"
+
+  tools:              # organs — capacidades disponibles
+    curated:
+      - mostrar_saldo_cliente
+      - listar_facturas
+      - aging_deuda
+      - estado_de_cuenta
+      - registrar_pago      # escritura (HITL)
+    mcp:
+      - "tools de postgres-mcp (SELECT ad-hoc)"
+
+# Presupuesto por turno (measurable iteration) — ver 40_reference/eval_metrics.md
+budgets:
+  max_input_tokens: 8000
+  max_output_tokens: 1500
+  target_latency_p95_ms: 6000
+
+# Reglas de pruning (token economy)
+pruning:
+  - "No incluir filas de tools previas si el usuario cambió de cliente."
+  - "Resumir historiales largos; conservar últimas N=10 interacciones crudas."

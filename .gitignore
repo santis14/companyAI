@@ -1,0 +1,28 @@
+# deps
+node_modules/
+**/node_modules/
+
+# env
+.env
+.env.local
+*.env
+
+# builds
+dist/
+build/
+**/dist/
+**/build/
+.vite/
+
+# logs
+*.log
+npm-debug.log*
+
+# docker
+**/.docker-data/
+pgdata/
+
+# editor
+.DS_Store
+.idea/
+*.tsbuildinfo

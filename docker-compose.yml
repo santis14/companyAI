@@ -1,0 +1,73 @@
+# ════════════════════════════════════════════════════════════════
+# Company AI · orquestación local
+#   db → postgres-mcp → backend → frontend
+# ════════════════════════════════════════════════════════════════
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-company}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-company_dev_pwd}
+      POSTGRES_DB: ${POSTGRES_DB:-company_ai}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # init scripts: corren solo en el primer arranque (volumen vacío)
+      - ./packages/db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-company} -d ${POSTGRES_DB:-company_ai}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # MCP de Postgres (lectura + escritura). El backend se conecta por SSE.
+  postgres-mcp:
+    image: crystaldba/postgres-mcp:latest
+    command: ["--access-mode=unrestricted", "--transport=sse", "--sse-host=0.0.0.0", "--sse-port=8000"]
+    environment:
+      DATABASE_URI: ${DATABASE_URL}
+    depends_on:
+      db:
+        condition: service_healthy
+    expose:
+      - "8000"
+
+  backend:
+    build:
+      # context = raíz del repo para incluir context-engineering/70_agents
+      context: .
+      dockerfile: packages/backend/Dockerfile
+    environment:
+      BACKEND_PORT: 2024
+      DATABASE_URL: ${DATABASE_URL}
+      MCP_POSTGRES_URL: http://postgres-mcp:8000/sse
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.0-flash}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-12h}
+      LANGCHAIN_TRACING_V2: ${LANGCHAIN_TRACING_V2:-false}
+      LANGCHAIN_API_KEY: ${LANGCHAIN_API_KEY:-}
+      LANGCHAIN_PROJECT: ${LANGCHAIN_PROJECT:-company-ai}
+    ports:
+      - "2024:2024"
+    depends_on:
+      db:
+        condition: service_healthy
+      postgres-mcp:
+        condition: service_started
+
+  frontend:
+    build:
+      context: ./packages/frontend
+      args:
+        # URL pública del backend que usa el navegador
+        VITE_BACKEND_URL: ${VITE_BACKEND_URL:-http://localhost:2024}
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
